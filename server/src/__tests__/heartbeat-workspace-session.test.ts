@@ -14,6 +14,7 @@ import {
   prioritizeProjectWorkspaceCandidatesForRun,
   parseSessionCompactionPolicy,
   resolveRuntimeSessionParamsForWorkspace,
+  shouldQueueFollowupForRunningIssueWake,
   stripWorkspaceRuntimeFromExecutionRunConfig,
   shouldResetTaskSessionForWake,
   type ResolvedWorkspaceForRun,
@@ -409,6 +410,35 @@ describe("comment wake batching", () => {
     expect(merged.commentId).toBe("comment-2");
     expect(merged.wakeCommentId).toBe("comment-2");
     expect(merged.paperclipWake).toBeUndefined();
+  });
+});
+
+describe("shouldQueueFollowupForRunningIssueWake", () => {
+  it("queues a follow-up for comment wakes", () => {
+    expect(
+      shouldQueueFollowupForRunningIssueWake({
+        contextSnapshot: { wakeReason: "issue_commented" },
+        wakeCommentId: "comment-1",
+      }),
+    ).toBe(true);
+  });
+
+  it("queues a follow-up when a fresh session is explicitly requested", () => {
+    expect(
+      shouldQueueFollowupForRunningIssueWake({
+        contextSnapshot: { forceFreshSession: true },
+        wakeCommentId: null,
+      }),
+    ).toBe(true);
+  });
+
+  it("does not queue normal wakes without a comment or explicit follow-up reason", () => {
+    expect(
+      shouldQueueFollowupForRunningIssueWake({
+        contextSnapshot: { wakeReason: "issue_commented" },
+        wakeCommentId: null,
+      }),
+    ).toBe(false);
   });
 });
 

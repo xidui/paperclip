@@ -20,6 +20,12 @@ import { PluginLauncherProvider } from "./plugins/launchers";
 import "@mdxeditor/editor/style.css";
 import "./index.css";
 
+declare global {
+  interface Window {
+    __PAPERCLIP_BASENAME__?: string;
+  }
+}
+
 initPluginBridge(React, ReactDOM);
 
 if ("serviceWorker" in navigator) {
@@ -37,11 +43,22 @@ const queryClient = new QueryClient({
   },
 });
 
+function resolveRouterBasename(): string | undefined {
+  const rawBasename = window.__PAPERCLIP_BASENAME__;
+  if (typeof rawBasename !== "string") return undefined;
+
+  const basename = rawBasename.trim().replace(/\/+$/, "");
+  if (!basename || basename === "/") return undefined;
+  return basename.startsWith("/") ? basename : `/${basename}`;
+}
+
+const routerBasename = resolveRouterBasename();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
-        <BrowserRouter>
+        <BrowserRouter basename={routerBasename}>
           <CompanyProvider>
             <EditorAutocompleteProvider>
               <ToastProvider>
